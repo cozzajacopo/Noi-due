@@ -46,10 +46,10 @@ header{padding:1rem 1.2rem;background:var(--surf);display:flex;justify-content:s
 #rprev .info{border-left:3px solid var(--pri);padding-left:.6rem;overflow:hidden}
 #rprev strong{font-size:.78rem;color:#818cf8;display:block}#rprev p{font-size:.82rem;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rcanc{width:auto;background:transparent;color:var(--mut);padding:.2rem .5rem;font-size:1.1rem}
-form{display:flex;gap:.5rem;padding:.8rem;background:var(--surf);border-top:1px solid var(--line);align-items:center}
-form input[type=text]{border-radius:24px;padding:.75rem 1.1rem}
+form{display:flex;gap:.5rem;padding:.8rem;background:var(--surf);border-top:1px solid var(--line);align-items:flex-end}
+form textarea{flex:1;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:22px;padding:.7rem 1.1rem;font-size:1rem;font-family:inherit;line-height:1.35;resize:none;outline:none;max-height:120px;overflow-y:auto;height:44px}
 .cam{background:var(--line);border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;padding:0}
-form button[type=submit]{width:auto;border-radius:24px;padding:0 1.2rem;height:44px}
+form button[type=submit]{width:auto;border-radius:24px;padding:0 1.2rem;height:44px;flex-shrink:0}
 #viewer{display:none;position:fixed;inset:0;background:#000;z-index:99;flex-direction:column;align-items:center;justify-content:center}
 #viewer img{max-width:100%;max-height:85dvh;object-fit:contain}
 #vtimer{position:absolute;top:20px;right:20px;background:rgba(255,255,255,.2);padding:6px 14px;border-radius:20px;font-weight:700}
@@ -66,7 +66,7 @@ form button[type=submit]{width:auto;border-radius:24px;padding:0 1.2rem;height:4
 <form id="form">
 <input type="file" id="finput" accept="image/*" hidden>
 <button type="button" class="cam" id="cambtn">📷</button>
-<input type="text" id="minput" placeholder="Scrivi..." autocomplete="off">
+<textarea id="minput" rows="1" placeholder="Scrivi..." autocomplete="off"></textarea>
 <button type="submit">Invia</button>
 </form></div>
 <div id="viewer"><div id="vclose">✕</div><div id="vtimer">5s</div><img id="vimg" src=""></div>
@@ -84,7 +84,7 @@ const start=()=>{$("login").style.display="none";$("chat").style.display="flex";
 function setup(){
 const mp=pres.child(mk());
 db.ref(".info/connected").on("value",s=>{if(s.val()===true){mp.onDisconnect().set({name:me,online:false,typing:false,last:firebase.database.ServerValue.TIMESTAMP});mp.set({name:me,online:true,typing:false,last:firebase.database.ServerValue.TIMESTAMP})}});
-$("minput").oninput=()=>{mp.update({typing:true});clearTimeout(tm);tm=setTimeout(()=>mp.update({typing:false}),1800)};
+$("minput").oninput=()=>{const el=$("minput");el.style.height="44px";el.style.height=Math.min(el.scrollHeight,120)+"px";mp.update({typing:true});clearTimeout(tm);tm=setTimeout(()=>mp.update({typing:false}),1800)};
 pres.on("value",s=>{const o=Object.values(s.val()||{}).find(u=>u.name!==me),st=$("status");
 if(!o){st.textContent="In attesa dell'altra persona...";st.className="status"}
 else if(o.online&&o.typing){st.textContent=o.name+" sta scrivendo...";st.className="status typing"}
@@ -96,7 +96,7 @@ $("join").onclick=()=>{const n=$("user").value.trim(),p=$("pin").value.trim();if
 $("out").onclick=()=>{if(me)pres.child(mk()).update({online:false,typing:false,last:Date.now()});localStorage.removeItem("p");location.reload()};
 $("rcanc").onclick=()=>{rep=null;$("rprev").style.display="none"};
 const setRep=m=>{if(m.img)return;rep={sender:m.sender,text:m.text};$("rname").textContent="Rispondi a "+m.sender;$("rtext").textContent=m.text;$("rprev").style.display="flex";$("minput").focus()};
-$("form").onsubmit=e=>{e.preventDefault();const t=$("minput").value.trim();if(!t)return;clearTimeout(tm);pres.child(mk()).update({typing:false});ref.push({sender:me,text:t,timestamp:Date.now(),replyTo:rep});$("minput").value="";rep=null;$("rprev").style.display="none"};
+$("form").onsubmit=e=>{e.preventDefault();const t=$("minput").value.trim();if(!t)return;clearTimeout(tm);pres.child(mk()).update({typing:false});ref.push({sender:me,text:t,timestamp:Date.now(),replyTo:rep});$("minput").value="";$("minput").style.height="44px";rep=null;$("rprev").style.display="none"};
 $("cambtn").onclick=()=>$("finput").click();
 $("finput").onchange=e=>{
 const f=e.target.files[0];if(!f)return;
