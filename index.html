@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Noi Due — Chat Privata</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-light: #334155;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --me-bubble: #6366f1;
+      --other-bubble: #1e293b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; justify-content: center; overflow: hidden; }
+
+    /* SCHERMATA DI ACCESSO (PIN) */
+    #login-screen {
+      width: 100%; max-width: 400px; padding: 2rem;
+      display: flex; flex-direction: column; justify-content: center; gap: 1.2rem;
+    }
+    .card {
+      background: var(--surface); padding: 2rem; border-radius: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3); display: flex; flex-direction: column; gap: 1rem;
+    }
+    h1 { font-size: 1.5rem; text-align: center; }
+    p.sub { color: var(--text-muted); font-size: 0.9rem; text-align: center; }
+    input, button {
+      width: 100%; padding: 0.9rem 1rem; border-radius: 12px; border: none; font-size: 1rem; outline: none;
+    }
+    input { background: var(--bg); color: var(--text); border: 1px solid var(--surface-light); }
+    input:focus { border-color: var(--primary); }
+    button { background: var(--primary); color: white; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    button:hover { background: var(--primary-hover); }
+    .error { color: #f87171; font-size: 0.85rem; text-align: center; display: none; }
+
+    /* SCHERMATA CHAT */
+    #chat-screen {
+      width: 100%; max-width: 600px; height: 100dvh; display: none; flex-direction: column;
+      background: var(--bg); border-left: 1px solid var(--surface); border-right: 1px solid var(--surface);
+    }
+    header {
+      padding: 1rem 1.2rem; background: var(--surface); display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--surface-light);
+    }
+    header .title { font-weight: 700; font-size: 1.1rem; }
+    header .status { font-size: 0.8rem; color: #34d399; }
+    .logout-btn { width: auto; padding: 0.4rem 0.8rem; font-size: 0.8rem; background: var(--surface-light); }
+
+    #messages {
+      flex: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem;
+      scroll-behavior: smooth;
+    }
+
+    .msg-row { display: flex; flex-direction: column; max-width: 80%; position: relative; }
+    .msg-row.me { align-self: flex-end; align-items: flex-end; }
+    .msg-row.other { align-self: flex-start; align-items: flex-start; }
+
+    .sender-name { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 2px; padding: 0 4px; }
+
+    .bubble {
+      padding: 0.7rem 0.95rem; border-radius: 18px; line-height: 1.4; font-size: 0.95rem;
+      word-wrap: break-word; position: relative; cursor: pointer;
+    }
+    .me .bubble { background: var(--me-bubble); border-bottom-right-radius: 4px; }
+    .other .bubble { background: var(--other-bubble); border-bottom-left-radius: 4px; }
+
+    /* CITAZIONE RISPOSTA DENTRO IL MESSAGGIO */
+    .quoted-msg {
+      background: rgba(0, 0, 0, 0.25); border-left: 3px solid #a5b4fc;
+      padding: 0.4rem 0.6rem; border-radius: 6px; margin-bottom: 0.4rem; font-size: 0.8rem;
+    }
+    .quoted-msg strong { display: block; font-size: 0.72rem; color: #c7d2fe; }
+    .quoted-msg span { color: #e2e8f0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    .meta {
+      display: flex; align-items: center; gap: 6px; font-size: 0.68rem; color: rgba(255,255,255,0.65);
+      margin-top: 4px; justify-content: flex-end;
+    }
+    .reply-hint { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; cursor: pointer; }
+    .reply-hint:hover { color: var(--text); }
+
+    /* BARRA DI RISPOSTA SOPRA L'INPUT */
+    #reply-preview {
+      display: none; background: var(--surface); padding: 0.6rem 1rem;
+      border-top: 1px solid var(--surface-light); justify-content: space-between; align-items: center;
+    }
+    #reply-preview .info { border-left: 3px solid var(--primary); padding-left: 0.6rem; overflow: hidden; }
+    #reply-preview .info strong { font-size: 0.78rem; color: #818cf8; display: block; }
+    #reply-preview .info p { font-size: 0.82rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #cancel-reply { width: auto; background: transparent; color: var(--text-muted); padding: 0.2rem 0.5rem; font-size: 1.1rem; }
+
+    /* FORM INVIO */
+    form#chat-form {
+      display: flex; gap: 0.5rem; padding: 0.8rem; background: var(--surface);
+      border-top: 1px solid var(--surface-light);
+    }
+    form#chat-form input { border-radius: 24px; padding: 0.75rem 1.1rem; }
+    form#chat-form button { width: auto; border-radius: 24px; padding: 0 1.3rem; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. SCHERMATA PIN -->
+  <div id="login-screen">
+    <div class="card">
+      <h1>Chat Privata</h1>
+      <p class="sub">Inserisci il tuo nome e il PIN condiviso per entrare</p>
+      <input type="text" id="username-input" placeholder="Il tuo nome (es. Jacopo)" maxlength="20" />
+      <input type="password" id="pin-input" placeholder="PIN segreto" inputmode="numeric" />
+      <button id="join-btn">Entra nella chat</button>
+      <div class="error" id="login-error">PIN errato o nome mancante!</div>
+    </div>
+  </div>
+
+  <!-- 2. SCHERMATA CHAT -->
+  <div id="chat-screen">
+    <header>
+      <div>
+        <div class="title">Noi Due</div>
+        <div class="status">● Connesso</div>
+      </div>
+      <button class="logout-btn" id="logout-btn">Esci</button>
+    </header>
+
+    <div id="messages"></div>
+
+    <!-- Anteprima risposta -->
+    <div id="reply-preview">
+      <div class="info">
+        <strong id="reply-to-name"></strong>
+        <p id="reply-to-text"></p>
+      </div>
+      <button id="cancel-reply" type="button">✕</button>
+    </div>
+
+    <form id="chat-form">
+      <input type="text" id="msg-input" placeholder="Scrivi un messaggio..." autocomplete="off" />
+      <button type="submit">Invia</button>
+    </form>
+  </div>
+
+  <!-- FIREBASE SDK -->
+  <script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getDatabase, ref, push, onChildAdded, query, limitToLast } from "https://gstatic.com";
+
+    // ==========================================
+    // IL VOSTRO PIN SEGRETO (PUOI CAMBIARLO QUI)
+    // ==========================================
+    const SHARED_PIN = "2580"; 
+
+    // ==========================================
+    // CONFIGURAZIONE FIREBASE DI JACOPO
+    // ==========================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyB0le05057h2qg0doT7qaa9WG",
+      authDomain: "https://firebaseapp.com",
+      databaseURL: "https://text-84a64-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "text-84a64",
+      storageBucket: "text-84a64.firebasestorage.app",
+      messagingSenderId: "773731545075"
+    };
+    // ==========================================
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const messagesRef = ref(db, `rooms/${SHARED_PIN}/messages`);
+
+    const loginScreen = document.getElementById("login-screen");
+    const chatScreen = document.getElementById("chat-screen");
+    const usernameInput = document.getElementById("username-input");
+    const pinInput = document.getElementById("pin-input");
+    const joinBtn = document.getElementById("join-btn");
+    const loginError = document.getElementById("login-error");
+    const logoutBtn = document.getElementById("logout-btn");
+
+    const messagesDiv = document.getElementById("messages");
+    const chatForm = document.getElementById("chat-form");
+    const msgInput = document.getElementById("msg-input");
+
+    const replyPreview = document.getElementById("reply-preview");
+    const replyToName = document.getElementById("reply-to-name");
+    const replyToText = document.getElementById("reply-to-text");
+    const cancelReplyBtn = document.getElementById("cancel-reply");
+
+    let currentUser = localStorage.getItem("chat_user") || "";
+    let savedPin = localStorage.getItem("chat_pin") || "";
+    let replyingTo = null;
+
+    if (currentUser && savedPin === SHARED_PIN) {
+      enterChat();
+    }
+
+    joinBtn.addEventListener("click", () => {
+      const name = usernameInput.value.trim();
+      const pin = pinInput.value.trim();
+      if (!name || pin !== SHARED_PIN) {
+        loginError.style.display = "block";
+        return;
+      }
+      currentUser = name;
+      localStorage.setItem("chat_user", name);
+      localStorage.setItem("chat_pin", pin);
+      enterChat();
+    });
+
+    logoutBtn.addEventListener("click", () => {
+      localStorage.removeItem("chat_pin");
+      location.reload();
+    });
+
+    function enterChat() {
+      loginScreen.style.display = "none";
+      chatScreen.style.display = "flex";
+      listenForMessages();
+    }
+
+    function setReply(msg) {
+      replyingTo = { sender: msg.sender, text: msg.text };
+      replyToName.textContent = `Rispondi a ${msg.sender}`;
+      replyToText.textContent = msg.text;
+      replyPreview.style.display = "flex";
+      msgInput.focus();
+    }
+
+    cancelReplyBtn.addEventListener("click", () => {
+      replyingTo = null;
+      replyPreview.style.display = "none";
+    });
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
