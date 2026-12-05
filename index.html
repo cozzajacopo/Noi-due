@@ -278,3 +278,109 @@ return str.replace(/[&<>"']/g, m => ({
 "'": '''
 }[m]));
 }
+    const cancelReplyBtn = document.getElementById("cancel-reply");
+
+    let currentUser = localStorage.getItem("chat_user") || "";
+    let savedPin = localStorage.getItem("chat_pin") || "";
+    let replyingTo = null;
+
+    if (currentUser && savedPin === SHARED_PIN) {
+      enterChat();
+    }
+
+    joinBtn.addEventListener("click", () => {
+      const name = usernameInput.value.trim();
+      const pin = pinInput.value.trim();
+      if (!name || pin !== SHARED_PIN) {
+        loginError.style.display = "block";
+        return;
+      }
+      currentUser = name;
+      localStorage.setItem("chat_user", name);
+      localStorage.setItem("chat_pin", pin);
+      enterChat();
+    });
+
+    logoutBtn.addEventListener("click", () => {
+      localStorage.removeItem("chat_pin");
+      location.reload();
+    });
+
+    function enterChat() {
+      loginScreen.style.display = "none";
+      chatScreen.style.display = "flex";
+      listenForMessages();
+    }
+
+    function setReply(msg) {
+      replyingTo = { sender: msg.sender, text: msg.text };
+      replyToName.textContent = `Rispondi a ${msg.sender}`;
+      replyToText.textContent = msg.text;
+      replyPreview.style.display = "flex";
+      msgInput.focus();
+    }
+
+    cancelReplyBtn.addEventListener("click", () => {
+      replyingTo = null;
+      replyPreview.style.display = "none";
+    });
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = msgInput.value.trim();
+      if (!text) return;
+
+      const payload = {
+        sender: currentUser,
+        text: text,
+        timestamp: Date.now(),
+        replyTo: replyingTo ? { ...replyingTo } : null
+      };
+
+      push(messagesRef, payload);
+      msgInput.value = "";
+      replyingTo = null;
+      replyPreview.style.display = "none";
+    });
+
+    function listenForMessages() {
+      const recentQuery = query(messagesRef, limitToLast(100));
+      onChildAdded(recentQuery, (snapshot) => {
+        const msg = snapshot.val();
+        renderMessage(msg);
+      });
+    }
+
+    function renderMessage(msg) {
+      const isMe = msg.sender === currentUser;
+      const row = document.createElement("div");
+      row.className = `msg-row ${isMe ? "me" : "other"}`;
+
+      const time = new Date(msg.timestamp).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+
+      let quoteHTML = "";
+      if (msg.replyTo) {
+        quoteHTML = `<div class="quoted-msg"><strong>${escapeHTML(msg.replyTo.sender)}</strong><span>${escapeHTML(msg.replyTo.text)}</span></div>`;
+      }
+
+      row.innerHTML = `${!isMe ? `<div class="sender-name">${escapeHTML(msg.sender)}</div>` : ""}<div class="bubble">${quoteHTML}<div>${escapeHTML(msg.text)}</div><div class="meta"><span>${time}</span></div></div><div class="reply-hint">↩ Rispondi</div>`;
+
+      row.querySelector(".bubble").addEventListener("click", () => setReply(msg));
+      row.querySelector(".reply-hint").addEventListener("click", () => setReply(msg));
+
+      messagesDiv.appendChild(row);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[m]));
+    }
+  </script>
+</body>
+</html>
