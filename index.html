@@ -35,7 +35,9 @@ header{padding:1rem 1.2rem;background:var(--surf);display:flex;justify-content:s
 .q strong{display:block;font-size:.72rem;color:#c7d2fe}
 .q span{color:#e2e8f0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .meta{font-size:.68rem;color:rgba(255,255,255,.65);margin-top:4px;text-align:right}
-.rhint{font-size:.7rem;color:var(--mut);margin-top:2px;cursor:pointer}
+.actions{display:flex;gap:10px;margin-top:2px}
+.rhint{font-size:.7rem;color:var(--mut);cursor:pointer}
+.dhint{font-size:.7rem;color:#f87171;cursor:pointer}
 #rprev{display:none;background:var(--surf);padding:.6rem 1rem;border-top:1px solid var(--line);justify-content:space-between;align-items:center}
 #rprev .info{border-left:3px solid var(--pri);padding-left:.6rem;overflow:hidden}
 #rprev strong{font-size:.78rem;color:#818cf8;display:block}
@@ -110,7 +112,12 @@ function loadScript(src) {
     $("login").style.display = "none";
     $("chat").style.display = "flex";
     setupPresence();
-    ref.limitToLast(100).on("child_added", s => draw(s.val()));
+    const q = ref.limitToLast(100);
+    q.on("child_added", s => draw(s.key, s.val()));
+    q.on("child_removed", s => {
+      const el = document.getElementById("msg-" + s.key);
+      if (el) el.remove();
+    });
   };
 
   function setupPresence() {
@@ -170,9 +177,10 @@ function loadScript(src) {
     $("minput").value = ""; rep = null; $("rprev").style.display = "none";
   };
 
-  function draw(m) {
+  function draw(key, m) {
     const mine = m.sender === me;
     const r = document.createElement("div");
+    r.id = "msg-" + key;
     r.className = "row " + (mine ? "me" : "other");
     if (!mine) {
       const sn = document.createElement("div");
@@ -190,9 +198,20 @@ function loadScript(src) {
     const mt = document.createElement("div"); mt.className = "meta";
     mt.textContent = new Date(m.timestamp).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
     b.appendChild(mt);
+
+    const act = document.createElement("div");
+    act.className = "actions";
     const h = document.createElement("div"); h.className = "rhint"; h.textContent = "Rispondi";
     b.onclick = () => setRep(m); h.onclick = () => setRep(m);
-    r.append(b, h);
+    act.appendChild(h);
+
+    if (mine) {
+      const d = document.createElement("div"); d.className = "dhint"; d.textContent = "Elimina";
+      d.onclick = () => { if (confirm("Eliminare questo messaggio?")) ref.child(key).remove(); };
+      act.appendChild(d);
+    }
+
+    r.append(b, act);
     $("msgs").appendChild(r);
     $("msgs").scrollTop = $("msgs").scrollHeight;
   }
