@@ -1,362 +1,168 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Noi Due — Chat Privata</title>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-light: #334155;
-      --primary: #6366f1;
-      --primary-hover: #4f46e5;
-      --text: #f8fafc;
-      --text-muted: #94a3b8;
-      --me-bubble: #6366f1;
-      --other-bubble: #1e293b;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; justify-content: center; overflow: hidden; }
-
-    /* SCHERMATA DI ACCESSO (PIN) */
-    #login-screen {
-      width: 100%; max-width: 400px; padding: 2rem;
-      display: flex; flex-direction: column; justify-content: center; gap: 1.2rem;
-    }
-    .card {
-      background: var(--surface); padding: 2rem; border-radius: 20px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.3); display: flex; flex-direction: column; gap: 1rem;
-    }
-    h1 { font-size: 1.5rem; text-align: center; }
-    p.sub { color: var(--text-muted); font-size: 0.9rem; text-align: center; }
-    input, button {
-      width: 100%; padding: 0.9rem 1rem; border-radius: 12px; border: none; font-size: 1rem; outline: none;
-    }
-    input { background: var(--bg); color: var(--text); border: 1px solid var(--surface-light); }
-    input:focus { border-color: var(--primary); }
-    button { background: var(--primary); color: white; font-weight: 600; cursor: pointer; transition: 0.2s; }
-    button:hover { background: var(--primary-hover); }
-    .error { color: #f87171; font-size: 0.85rem; text-align: center; display: none; }
-
-    /* SCHERMATA CHAT */
-    #chat-screen {
-      width: 100%; max-width: 600px; height: 100dvh; display: none; flex-direction: column;
-      background: var(--bg); border-left: 1px solid var(--surface); border-right: 1px solid var(--surface);
-    }
-    header {
-      padding: 1rem 1.2rem; background: var(--surface); display: flex; justify-content: space-between; align-items: center;
-      border-bottom: 1px solid var(--surface-light);
-    }
-    header .title { font-weight: 700; font-size: 1.1rem; }
-    header .status { font-size: 0.8rem; color: #34d399; }
-    .logout-btn { width: auto; padding: 0.4rem 0.8rem; font-size: 0.8rem; background: var(--surface-light); }
-
-    #messages {
-      flex: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem;
-      scroll-behavior: smooth;
-    }
-
-    .msg-row { display: flex; flex-direction: column; max-width: 80%; position: relative; }
-    .msg-row.me { align-self: flex-end; align-items: flex-end; }
-    .msg-row.other { align-self: flex-start; align-items: flex-start; }
-
-    .sender-name { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 2px; padding: 0 4px; }
-
-    .bubble {
-      padding: 0.7rem 0.95rem; border-radius: 18px; line-height: 1.4; font-size: 0.95rem;
-      word-wrap: break-word; position: relative; cursor: pointer;
-    }
-    .me .bubble { background: var(--me-bubble); border-bottom-right-radius: 4px; }
-    .other .bubble { background: var(--other-bubble); border-bottom-left-radius: 4px; }
-
-    /* CITAZIONE RISPOSTA DENTRO IL MESSAGGIO */
-    .quoted-msg {
-      background: rgba(0, 0, 0, 0.25); border-left: 3px solid #a5b4fc;
-      padding: 0.4rem 0.6rem; border-radius: 6px; margin-bottom: 0.4rem; font-size: 0.8rem;
-    }
-    .quoted-msg strong { display: block; font-size: 0.72rem; color: #c7d2fe; }
-    .quoted-msg span { color: #e2e8f0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-
-    .meta {
-      display: flex; align-items: center; gap: 6px; font-size: 0.68rem; color: rgba(255,255,255,0.65);
-      margin-top: 4px; justify-content: flex-end;
-    }
-    .reply-hint { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; cursor: pointer; }
-    .reply-hint:hover { color: var(--text); }
-
-    /* BARRA DI RISPOSTA SOPRA L'INPUT */
-    #reply-preview {
-      display: none; background: var(--surface); padding: 0.6rem 1rem;
-      border-top: 1px solid var(--surface-light); justify-content: space-between; align-items: center;
-    }
-    #reply-preview .info { border-left: 3px solid var(--primary); padding-left: 0.6rem; overflow: hidden; }
-    #reply-preview .info strong { font-size: 0.78rem; color: #818cf8; display: block; }
-    #reply-preview .info p { font-size: 0.82rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #cancel-reply { width: auto; background: transparent; color: var(--text-muted); padding: 0.2rem 0.5rem; font-size: 1.1rem; }
-
-    /* FORM INVIO */
-    form#chat-form {
-      display: flex; gap: 0.5rem; padding: 0.8rem; background: var(--surface);
-      border-top: 1px solid var(--surface-light);
-    }
-    form#chat-form input { border-radius: 24px; padding: 0.75rem 1.1rem; }
-    form#chat-form button { width: auto; border-radius: 24px; padding: 0 1.3rem; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Noi Due</title>
+<style>
+:root{--bg:#0f172a;--surf:#1e293b;--line:#334155;--pri:#6366f1;--txt:#f8fafc;--mut:#94a3b8}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+body{background:var(--bg);color:var(--txt);height:100dvh;display:flex;justify-content:center;overflow:hidden}
+#login{width:100%;max-width:400px;padding:2rem;display:flex;flex-direction:column;justify-content:center}
+.card{background:var(--surf);padding:2rem;border-radius:20px;display:flex;flex-direction:column;gap:1rem}
+h1{font-size:1.5rem;text-align:center}
+.sub{color:var(--mut);font-size:.9rem;text-align:center}
+input,button{width:100%;padding:.9rem 1rem;border-radius:12px;border:none;font-size:1rem;outline:none}
+input{background:var(--bg);color:var(--txt);border:1px solid var(--line)}
+button{background:var(--pri);color:#fff;font-weight:600;cursor:pointer}
+.err{color:#f87171;font-size:.85rem;text-align:center;display:none}
+#chat{width:100%;max-width:600px;height:100dvh;display:none;flex-direction:column}
+header{padding:1rem 1.2rem;background:var(--surf);display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+.title{font-weight:700;font-size:1.1rem}
+.status{font-size:.8rem;color:#34d399}
+.out{width:auto;padding:.4rem .8rem;font-size:.8rem;background:var(--line)}
+#msgs{flex:1;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:.75rem}
+.row{display:flex;flex-direction:column;max-width:80%}
+.me{align-self:flex-end;align-items:flex-end}
+.other{align-self:flex-start;align-items:flex-start}
+.name{font-size:.72rem;color:var(--mut);margin-bottom:2px;padding:0 4px}
+.bbl{padding:.7rem .95rem;border-radius:18px;line-height:1.4;font-size:.95rem;word-wrap:break-word;cursor:pointer}
+.me .bbl{background:var(--pri);border-bottom-right-radius:4px}
+.other .bbl{background:var(--surf);border-bottom-left-radius:4px}
+.q{background:rgba(0,0,0,.25);border-left:3px solid #a5b4fc;padding:.4rem .6rem;border-radius:6px;margin-bottom:.4rem;font-size:.8rem}
+.q strong{display:block;font-size:.72rem;color:#c7d2fe}
+.q span{color:#e2e8f0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{font-size:.68rem;color:rgba(255,255,255,.65);margin-top:4px;text-align:right}
+.rhint{font-size:.7rem;color:var(--mut);margin-top:2px;cursor:pointer}
+#rprev{display:none;background:var(--surf);padding:.6rem 1rem;border-top:1px solid var(--line);justify-content:space-between;align-items:center}
+#rprev .info{border-left:3px solid var(--pri);padding-left:.6rem;overflow:hidden}
+#rprev strong{font-size:.78rem;color:#818cf8;display:block}
+#rprev p{font-size:.82rem;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rcanc{width:auto;background:transparent;color:var(--mut);padding:.2rem .5rem;font-size:1.1rem}
+form{display:flex;gap:.5rem;padding:.8rem;background:var(--surf);border-top:1px solid var(--line)}
+form input{border-radius:24px;padding:.75rem 1.1rem}
+form button{width:auto;border-radius:24px;padding:0 1.3rem}
+</style>
 </head>
 <body>
-
-  <!-- 1. SCHERMATA PIN -->
-  <div id="login-screen">
-    <div class="card">
-      <h1>Chat Privata</h1>
-      <p class="sub">Inserisci il tuo nome e il PIN condiviso per entrare</p>
-      <input type="text" id="username-input" placeholder="Il tuo nome (es. Jacopo)" maxlength="20" />
-      <input type="password" id="pin-input" placeholder="PIN segreto" inputmode="numeric" />
-      <button id="join-btn">Entra nella chat</button>
-      <div class="error" id="login-error">PIN errato o nome mancante!</div>
-    </div>
+<div id="login">
+  <div class="card">
+    <h1>Chat Privata</h1>
+    <p class="sub">Inserisci il tuo nome e il PIN condiviso</p>
+    <input id="user" placeholder="Il tuo nome" maxlength="20">
+    <input id="pin" type="password" placeholder="PIN segreto" inputmode="numeric">
+    <button id="join" type="button">Entra nella chat</button>
+    <div class="err" id="err">PIN errato o nome mancante!</div>
   </div>
-
-  <!-- 2. SCHERMATA CHAT -->
-  <div id="chat-screen">
-    <header>
-      <div>
-        <div class="title">Noi Due</div>
-        <div class="status">● Connesso</div>
-      </div>
-      <button class="logout-btn" id="logout-btn">Esci</button>
-    </header>
-
-    <div id="messages"></div>
-
-    <!-- Anteprima risposta -->
-    <div id="reply-preview">
-      <div class="info">
-        <strong id="reply-to-name"></strong>
-        <p id="reply-to-text"></p>
-      </div>
-      <button id="cancel-reply" type="button">✕</button>
-    </div>
-
-    <form id="chat-form">
-      <input type="text" id="msg-input" placeholder="Scrivi un messaggio..." autocomplete="off" />
-      <button type="submit">Invia</button>
-    </form>
+</div>
+<div id="chat">
+  <header>
+    <div><div class="title">Noi Due</div><div class="status">Connesso</div></div>
+    <button class="out" id="out" type="button">Esci</button>
+  </header>
+  <div id="msgs"></div>
+  <div id="rprev">
+    <div class="info"><strong id="rname"></strong><p id="rtext"></p></div>
+    <button id="rcanc" type="button">X</button>
   </div>
+  <form id="form">
+    <input id="minput" placeholder="Scrivi un messaggio..." autocomplete="off">
+    <button type="submit">Invia</button>
+  </form>
+</div>
+<script>
+const PIN = "2580";
+const H = "https://";
+const BASE = H + "https://gstatic.com";
 
-  <!-- FIREBASE SDK -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getDatabase, ref, push, onChildAdded, query, limitToLast } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
-
-    const SHARED_PIN = "2580"; 
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyB0le05057h2qg0doT7qaa9WG",
-      authDomain: "https://firebaseapp.com",
-      databaseURL: "https://text-84a64-default-rtdb.europe-west1.firebasedatabase.app",
-      projectId: "text-84a64",
-      storageBucket: "text-84a64.firebasestorage.app",
-      messagingSenderId: "773731545075"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-    const messagesRef = ref(db, `rooms/${SHARED_PIN}/messages`);
-
-    const loginScreen = document.getElementById("login-screen");
-    const chatScreen = document.getElementById("chat-screen");
-    const usernameInput = document.getElementById("username-input");
-    const pinInput = document.getElementById("pin-input");
-    const joinBtn = document.getElementById("join-btn");
-    const loginError = document.getElementById("login-error");
-    const logoutBtn = document.getElementById("logout-btn");
-
-    const messagesDiv = document.getElementById("messages");
-    const chatForm = document.getElementById("chat-form");
-    const msgInput = document.getElementById("msg-input");
-
-    const replyPreview = document.getElementById("reply-preview");
-    const replyToName = document.getElementById("reply-to-name");
-    const replyToText = document.getElementById("reply-to-text");
-    const cancelReplyBtn = document.getElementById("cancel-reply");
-
-    let currentUser = localStorage.getItem("chat_user") || "";
-    let savedPin = localStorage.getItem("chat_pin") || "";
-    let replyingTo = null;
-
-    if (currentUser && savedPin === SHARED_PIN) {
-      enterChat();
-    }
-
-    joinBtn.addEventListener("click", () => {
-      const name = usernameInput.value.trim();
-      const pin = pinInput.value.trim();
-      if (!name || pin !== SHARED_PIN) {
-        loginError.style.display = "block";
-        return;
-      }
-      currentUser = name;
-      localStorage.setItem("chat_user", name);
-      localStorage.setItem("chat_pin", pin);
-      enterChat();
-    });
-
-    logoutBtn.addEventListener("click", () => {
-      localStorage.removeItem("chat_pin");
-      location.reload();
-    });
-
-    function enterChat() {
-      loginScreen.style.display = "none";
-      chatScreen.style.display = "flex";
-      listenForMessages();
-    }
-
-    function setReply(msg) {
-      replyingTo = { sender: msg.sender, text: msg.text };
-      replyToName.textContent = `Rispondi a ${msg.sender}`;
-      replyToText.textContent = msg.text;
-      replyPreview.style.display = "flex";
-      msgInput.focus();
-    }
-
-    cancelReplyBtn.addEventListener("click", () => {
-      replyingTo = null;
-      replyPreview.style.display = "none";
-    });
-
-    chatForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const text = msgInput.value.trim();
-      if (!text) return;
-
-      const payload = {
-        sender: currentUser,
-        text: text,
-        timestamp: Date.now(),
-        replyTo: replyingTo ? { ...replyingTo } : null
-      };
-
-      push(messagesRef, payload);
-      msgInput.value = "";
-      replyingTo = null;
-      replyPreview.style.display = "none";
-    });
-function listenForMessages() {
-const recentQuery = query(messagesRef, limitToLast(100));
-onChildAdded(recentQuery, (snapshot) => {
-const msg = snapshot.val();
-renderMessage(msg);
-});
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = src; s.onload = res; s.onerror = rej;
+    document.head.appendChild(s);
+  });
 }
-    const cancelReplyBtn = document.getElementById("cancel-reply");
 
-    let currentUser = localStorage.getItem("chat_user") || "";
-    let savedPin = localStorage.getItem("chat_pin") || "";
-    let replyingTo = null;
+(async () => {
+  await loadScript(BASE + "firebase-app-compat.js");
+  await loadScript(BASE + "firebase-database-compat.js");
 
-    if (currentUser && savedPin === SHARED_PIN) {
-      enterChat();
+  firebase.initializeApp({
+    apiKey: "AIzaSyB0le05057h2qg0doT7qaa9WG",
+    authDomain: "https://firebaseapp.com",
+    databaseURL: H + "text-84a64-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "text-84a64",
+    storageBucket: "text-84a64.firebasestorage.app",
+    messagingSenderId: "773731545075"
+  });
+
+  const ref = firebase.database().ref("rooms/" + PIN + "/messages");
+  const $ = id => document.getElementById(id);
+  let me = localStorage.getItem("u") || "";
+  let sp = localStorage.getItem("p") || "";
+  let rep = null;
+
+  const start = () => {
+    $("login").style.display = "none";
+    $("chat").style.display = "flex";
+    ref.limitToLast(100).on("child_added", s => draw(s.val()));
+  };
+
+  if (me && sp === PIN) start();
+
+  $("join").onclick = () => {
+    const n = $("user").value.trim(), p = $("pin").value.trim();
+    if (!n || p !== PIN) { $("err").style.display = "block"; return; }
+    me = n; localStorage.setItem("u", n); localStorage.setItem("p", p); start();
+  };
+
+  $("out").onclick = () => { localStorage.removeItem("p"); location.reload(); };
+  $("rcanc").onclick = () => { rep = null; $("rprev").style.display = "none"; };
+
+  const setRep = m => {
+    rep = { sender: m.sender, text: m.text };
+    $("rname").textContent = "Rispondi a " + m.sender;
+    $("rtext").textContent = m.text;
+    $("rprev").style.display = "flex";
+    $("minput").focus();
+  };
+
+  $("form").onsubmit = e => {
+    e.preventDefault();
+    const t = $("minput").value.trim();
+    if (!t) return;
+    ref.push({ sender: me, text: t, timestamp: Date.now(), replyTo: rep });
+    $("minput").value = ""; rep = null; $("rprev").style.display = "none";
+  };
+
+  function draw(m) {
+    const mine = m.sender === me;
+    const r = document.createElement("div");
+    r.className = "row " + (mine ? "me" : "other");
+    if (!mine) {
+      const sn = document.createElement("div");
+      sn.className = "name"; sn.textContent = m.sender; r.appendChild(sn);
     }
-
-    joinBtn.addEventListener("click", () => {
-      const name = usernameInput.value.trim();
-      const pin = pinInput.value.trim();
-      if (!name || pin !== SHARED_PIN) {
-        loginError.style.display = "block";
-        return;
-      }
-      currentUser = name;
-      localStorage.setItem("chat_user", name);
-      localStorage.setItem("chat_pin", pin);
-      enterChat();
-    });
-
-    logoutBtn.addEventListener("click", () => {
-      localStorage.removeItem("chat_pin");
-      location.reload();
-    });
-
-    function enterChat() {
-      loginScreen.style.display = "none";
-      chatScreen.style.display = "flex";
-      listenForMessages();
+    const b = document.createElement("div");
+    b.className = "bbl";
+    if (m.replyTo) {
+      const q = document.createElement("div"); q.className = "q";
+      const qn = document.createElement("strong"); qn.textContent = m.replyTo.sender;
+      const qt = document.createElement("span"); qt.textContent = m.replyTo.text;
+      q.append(qn, qt); b.appendChild(q);
     }
-
-    function setReply(msg) {
-      replyingTo = { sender: msg.sender, text: msg.text };
-      replyToName.textContent = `Rispondi a ${msg.sender}`;
-      replyToText.textContent = msg.text;
-      replyPreview.style.display = "flex";
-      msgInput.focus();
-    }
-
-    cancelReplyBtn.addEventListener("click", () => {
-      replyingTo = null;
-      replyPreview.style.display = "none";
-    });
-
-    chatForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const text = msgInput.value.trim();
-      if (!text) return;
-
-      const payload = {
-        sender: currentUser,
-        text: text,
-        timestamp: Date.now(),
-        replyTo: replyingTo ? { ...replyingTo } : null
-      };
-
-      push(messagesRef, payload);
-      msgInput.value = "";
-      replyingTo = null;
-      replyPreview.style.display = "none";
-    });
-
-    function listenForMessages() {
-      const recentQuery = query(messagesRef, limitToLast(100));
-      onChildAdded(recentQuery, (snapshot) => {
-        const msg = snapshot.val();
-        renderMessage(msg);
-      });
-    }
-
-    function renderMessage(msg) {
-      const isMe = msg.sender === currentUser;
-      const row = document.createElement("div");
-      row.className = `msg-row ${isMe ? "me" : "other"}`;
-
-      const time = new Date(msg.timestamp).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
-
-      let quoteHTML = "";
-      if (msg.replyTo) {
-        quoteHTML = `<div class="quoted-msg"><strong>${escapeHTML(msg.replyTo.sender)}</strong><span>${escapeHTML(msg.replyTo.text)}</span></div>`;
-      }
-
-      row.innerHTML = `${!isMe ? `<div class="sender-name">${escapeHTML(msg.sender)}</div>` : ""}<div class="bubble">${quoteHTML}<div>${escapeHTML(msg.text)}</div><div class="meta"><span>${time}</span></div></div><div class="reply-hint">↩ Rispondi</div>`;
-
-      row.querySelector(".bubble").addEventListener("click", () => setReply(msg));
-      row.querySelector(".reply-hint").addEventListener("click", () => setReply(msg));
-
-      messagesDiv.appendChild(row);
-      messagesDiv.scrollTop = messagesDiv.scrollHeight;
-    }
-
-    function escapeHTML(str) {
-      return str.replace(/[&<>"']/g, m => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-      }[m]));
-    }
-  </script>
+    const tx = document.createElement("div"); tx.textContent = m.text; b.appendChild(tx);
+    const mt = document.createElement("div"); mt.className = "meta";
+    mt.textContent = new Date(m.timestamp).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+    b.appendChild(mt);
+    const h = document.createElement("div"); h.className = "rhint"; h.textContent = "Rispondi";
+    b.onclick = () => setRep(m); h.onclick = () => setRep(m);
+    r.append(b, h);
+    $("msgs").appendChild(r);
+    $("msgs").scrollTop = $("msgs").scrollHeight;
+  }
+})();
+</script>
 </body>
 </html>
