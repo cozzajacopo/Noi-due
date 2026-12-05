@@ -150,19 +150,11 @@
 
   <!-- FIREBASE SDK -->
   <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getDatabase, ref, push, onChildAdded, query, limitToLast } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getDatabase, ref, push, onChildAdded, query, limitToLast } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
-
-
-    // ==========================================
-    // IL VOSTRO PIN SEGRETO (PUOI CAMBIARLO QUI)
-    // ==========================================
     const SHARED_PIN = "2580"; 
 
-    // ==========================================
-    // CONFIGURAZIONE FIREBASE DI JACOPO
-    // ==========================================
     const firebaseConfig = {
       apiKey: "AIzaSyB0le05057h2qg0doT7qaa9WG",
       authDomain: "https://firebaseapp.com",
@@ -171,7 +163,6 @@ import { getDatabase, ref, push, onChildAdded, query, limitToLast } from "https:
       storageBucket: "text-84a64.firebasestorage.app",
       messagingSenderId: "773731545075"
     };
-    // ==========================================
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
@@ -241,3 +232,19 @@ import { getDatabase, ref, push, onChildAdded, query, limitToLast } from "https:
 
     chatForm.addEventListener("submit", (e) => {
       e.preventDefault();
+      const text = msgInput.value.trim();
+      if (!text) return;
+
+      const payload = {
+        sender: currentUser,
+        text: text,
+        timestamp: Date.now(),
+        replyTo: replyingTo ? { ...replyingTo } : null
+      };
+
+      push(messagesRef, payload);
+      msgInput.value = "";
+      replyingTo = null;
+      replyPreview.style.display = "none";
+    });
+
