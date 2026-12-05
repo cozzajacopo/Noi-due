@@ -254,30 +254,6 @@ const msg = snapshot.val();
 renderMessage(msg);
 });
 }
-function renderMessage(msg) {
-const isMe = msg.sender === currentUser;
-const row = document.createElement("div");
-row.className = msg-row ${isMe ? "me" : "other"};
-const time = new Date(msg.timestamp).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
-let quoteHTML = "";
-if (msg.replyTo) {
-quoteHTML = <div class="quoted-msg"> <strong>${escapeHTML(msg.replyTo.sender)}</strong> <span>${escapeHTML(msg.replyTo.text)}</span> </div>;
-}
-row.innerHTML = ${!isMe ?${escapeHTML(msg.sender)}: ""} <div class="bubble"> ${quoteHTML} <div>${escapeHTML(msg.text)}</div> <div class="meta"><span>${time}</span></div> </div> <div class="reply-hint">↩ Rispondi</div>;
-row.querySelector(".bubble").addEventListener("click", () => setReply(msg));
-row.querySelector(".reply-hint").addEventListener("click", () => setReply(msg));
-messagesDiv.appendChild(row);
-messagesDiv.scrollTop = messagesDiv.scrollHeight;
-}
-function escapeHTML(str) {
-return str.replace(/[&<>"']/g, m => ({
-'&': '&',
-'<': '<',
-'>': '>',
-'"': '"',
-"'": '''
-}[m]));
-}
     const cancelReplyBtn = document.getElementById("cancel-reply");
 
     let currentUser = localStorage.getItem("chat_user") || "";
