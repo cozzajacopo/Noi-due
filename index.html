@@ -35,14 +35,14 @@ header{padding:1rem 1.2rem;background:var(--surf);display:flex;justify-content:s
 .row{display:flex;flex-direction:column;max-width:82%;min-width:0;border-radius:20px;transition:background-color .4s ease}.me{align-self:flex-end;align-items:flex-end}.other{align-self:flex-start;align-items:flex-start}
 .row.hl .bbl{box-shadow:0 0 0 2px rgba(216,180,254,.75);transition:box-shadow .3s ease}
 .name{font-size:.72rem;color:var(--mut);margin-bottom:2px;padding:0 4px}
-.bbl{padding:.7rem .95rem;border-radius:18px;line-height:1.42;font-size:.95rem;word-wrap:break-word;overflow-wrap:break-word;max-width:100%;transition:box-shadow .4s ease}
+.bbl{padding:.7rem .95rem;border-radius:18px;line-height:1.42;font-size:.95rem;word-wrap:break-word;overflow-wrap:break-word;white-space:pre-wrap;max-width:100%;transition:box-shadow .4s ease}
 .me .bbl{background:var(--pri);border-bottom-right-radius:4px}.other .bbl{background:var(--surf);border-bottom-left-radius:4px}
 .photo-pill{display:flex;align-items:center;gap:8px;font-weight:600;padding:.2rem 0;cursor:pointer}
-.q{background:rgba(15,23,42,.38);border-left:3px solid rgba(216,180,254,.45);padding:.45rem .65rem;border-radius:8px;margin-bottom:.45rem;font-size:.8rem;max-width:100%;overflow:hidden;cursor:pointer}
+.q{background:rgba(15,23,42,.38);border-left:3px solid rgba(216,180,254,.45);padding:.45rem .65rem;border-radius:8px;margin-bottom:.45rem;font-size:.8rem;max-width:100%;overflow:hidden;cursor:pointer;white-space:normal}
 .q:active{opacity:.75}
 .q strong{display:block;font-size:.72rem;color:rgba(233,213,255,.78);margin-bottom:2px}
 .q span{color:rgba(226,232,240,.68);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
-.meta{font-size:.66rem;color:rgba(255,255,255,.6);margin-top:4px;display:flex;align-items:center;justify-content:flex-end;gap:4px;font-variant-numeric:tabular-nums}
+.meta{font-size:.66rem;color:rgba(255,255,255,.6);margin-top:4px;display:flex;align-items:center;justify-content:flex-end;gap:4px;font-variant-numeric:tabular-nums;white-space:normal}
 .ticks{font-size:.74rem;letter-spacing:-1.5px;color:rgba(255,255,255,.5);font-weight:600}
 .ticks.read{color:#93c5fd}
 .actions{display:flex;gap:12px;margin-top:4px;align-items:center}
@@ -109,7 +109,6 @@ function setup(){
 const mp=pres.child(mk());
 db.ref(".info/connected").on("value",s=>{if(s.val()===true){mp.onDisconnect().set({name:me,online:false,typing:false,last:firebase.database.ServerValue.TIMESTAMP});mp.set({name:me,online:true,typing:false,last:firebase.database.ServerValue.TIMESTAMP})}});
 $("minput").oninput=()=>{const el=$("minput");el.style.height="44px";el.style.height=Math.min(el.scrollHeight,120)+"px";mp.update({typing:true});clearTimeout(tm);tm=setTimeout(()=>mp.update({typing:false}),1800)};
-$("minput").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("form").requestSubmit()}};
 pres.on("value",s=>{const o=Object.values(s.val()||{}).find(u=>u.name!==me),st=$("status");
 if(!o){st.textContent="In attesa dell'altra persona...";st.className="status"}
 else if(o.online&&o.typing){st.textContent=o.name+" sta scrivendo...";st.className="status typing"}
