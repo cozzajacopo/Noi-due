@@ -111,7 +111,7 @@ const mine=m.sender===me,r=document.createElement("div");r.id="msg-"+key;r.class
 if(!mine){const sn=document.createElement("div");sn.className="name";sn.textContent=m.sender;r.appendChild(sn)}
 const b=document.createElement("div");b.className="bbl";
 if(m.img){
-const p=document.createElement("div");p.className="photo-pill";p.textContent=mine?"📸 Foto effimera inviata":"🔒 Foto effimera (Tocca per vedere)";b.appendChild(p);
+const p=document.createElement("div");p.className="photo-pill";p.textContent=mine?"📸 Foto":"🔒 Foto effimera (Tocca per vedere)";b.appendChild(p);
 b.onclick=()=>openPhoto(key,m,mine);
 }else{
 if(m.replyTo){const q=document.createElement("div");q.className="q";const qn=document.createElement("strong");qn.textContent=m.replyTo.sender;const qt=document.createElement("span");qt.textContent=m.replyTo.text;q.append(qn,qt);b.appendChild(q)}
